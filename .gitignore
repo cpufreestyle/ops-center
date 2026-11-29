@@ -18,3 +18,19 @@ docs/xhx/screenshot_*.png
 zonguan/runs/
 zonguan/corpus/*.pdf
 zonguan/*.db
+
+# 运维值班台：本地产物与隐私数据，绝不提交
+**/agent_audit.jsonl
+**/agent_audit.jsonl.*
+**/_qa_state*.json
+**/inbox/*.csv
+**/.xhx-profile/
+**/profiles-*.json
+**/submit_probe.png
+**/probe_submit.py
+**/.env.*
+# 陈旧迁移打包产物（历史 v1/v2，不入库）
+**/ops-center-migrate*.tar.gz
+# 运维值班台：会话/缓存产物
+**/__pycache__/
+**/.pytest_cache/

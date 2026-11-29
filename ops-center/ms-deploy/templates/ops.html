@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>运维值班台</title>
+<style>
+:root{--bg:#0b0d14;--card:#151926;--line:#252b3d;--text:#e8ecf6;--muted:#8b93a7;--accent:#7c5cff;--green:#39d98a;--amber:#ffb547;--red:#ff6b6b;--blue:#5aa7ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 15% -10%,#1a1730,#0b0d14 55%);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+header{padding:24px 30px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:25px;letter-spacing:-.5px}h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px;margin-top:5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+button:disabled{opacity:.5;cursor:wait}
+main{padding:10px 30px 40px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.stat b{display:block;font-size:24px;letter-spacing:-1px}.stat span{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.tab{padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;font-size:13px}
+.tab.active{background:rgba(124,92,255,.18);border-color:rgba(124,92,255,.55);color:#c9bcff}
+.grid{display:grid;grid-template-columns:1.35fr .65fr;gap:16px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font-size:13px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.finding{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:9px 0;background:#0d1020}
+.finding.blocker{border-color:rgba(255,107,107,.55)}.finding.warning{border-color:rgba(255,181,71,.45)}.finding.info{border-color:rgba(90,167,255,.35)}
+.finding .top{display:flex;gap:8px;align-items:center;margin-bottom:5px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.badge.blocker{color:#ffb3b3;border-color:rgba(255,107,107,.5);background:rgba(255,107,107,.1)}
+.badge.warning{color:#ffd79a;border-color:rgba(255,181,71,.5);background:rgba(255,181,71,.1)}
+.badge.info{color:#b7d8ff;border-color:rgba(90,167,255,.45);background:rgba(90,167,255,.1)}
+.finding b{font-size:14px}.finding .detail{color:#c9d1e6;margin:4px 0}
+.finding .suggestion{color:var(--muted);font-size:12px}
+.finding .evidence{color:#9aa3b8;font-size:12px;margin-top:5px;line-height:1.5}
+/* ---- 网络工具 tab ---- */
+.toolgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin-top:10px}
+.toolcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface)}.toolcard h3{margin:0 0 4px;font-size:15px}
+.toolcard .tdesc{color:var(--muted);font-size:12.5px;min-height:32px}
+.hostcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);margin-bottom:12px}
+.hostcard h3{margin:0 0 10px;font-size:15px}
+.hm-grid{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+.hm-cell label{display:block;color:var(--muted);font-size:11.5px;margin-bottom:3px}
+.hm-disks{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.hostcard .disk-row{display:flex;gap:10px;align-items:center;font-size:13px}
+.toolcard .trow{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.toolcard .tpath{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all;flex:1}
+.toolcard .launch{border:0;border-radius:8px;padding:7px 14px;background:#7c5cff;color:#fff;font-size:13px;cursor:pointer;white-space:nowrap}
+.toolcard .launch:disabled{background:#c9c4e0;cursor:not-allowed}
+.toolcard .tstate{font-size:11.5px;margin-top:6px}
+.tok{color:#0a8f5b}.terr{color:#c0392b}
+
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+th{color:var(--muted);font-size:12px;font-weight:600}
+.tag{display:inline-block;padding:1px 7px;border-radius:999px;background:rgba(124,92,255,.14);color:#b9a9ff;font-size:11px}
+input[type=text]{width:100%;background:#0d1020;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 11px;outline:none}
+pre{white-space:pre-wrap;font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#c9d1e6;background:#0d1020;border:1px solid var(--line);border-radius:12px;padding:12px;max-height:520px;overflow:auto}
+.muted{color:var(--muted);font-size:12px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* ---- 小浣熊对话 tab ---- */
+.chat{display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:rgba(124,92,255,.12);border:1px solid rgba(124,92,255,.4);color:#c9bcff;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+.chip:hover{background:rgba(124,92,255,.22)}
+.chatlog{display:flex;flex-direction:column;gap:14px;max-height:640px;overflow:auto;padding-right:4px}
+.msg{border-radius:12px;padding:10px 13px;white-space:pre-wrap;font-size:13px;line-height:1.65}
+.msg.user{background:rgba(124,92,255,.14);border:1px solid rgba(124,92,255,.35);align-self:flex-end;max-width:85%}
+.msg.bot{background:#0d1020;border:1px solid var(--line);align-self:flex-start;max-width:100%}
+.msg.bot .ans{white-space:normal}
+.msg.bot .ans p{margin:0 0 8px}
+.msg.bot .ans p:last-child{margin-bottom:0}
+.msg.bot .ans h3,.msg.bot .ans h4,.msg.bot .ans h5{margin:10px 0 6px;font-size:13.5px;color:#dbe7ff}
+.msg.bot .ans h3:first-child,.msg.bot .ans h4:first-child{margin-top:0}
+.msg.bot .ans ul,.msg.bot .ans ol{margin:4px 0 8px;padding-left:20px}
+.msg.bot .ans li{margin:2px 0}
+.msg.bot .ans code{background:rgba(124,92,255,.16);border-radius:4px;padding:1px 5px;font-size:12px}
+.msg.bot .ans table.md{margin:6px 0 10px;font-size:12.5px}
+.msg.bot .ans table.md th,.msg.bot .ans table.md td{padding:6px 8px}
+.msg.bot .ans .fid{display:inline-block;background:rgba(90,167,255,.16);color:#b7d8ff;border:1px solid rgba(90,167,255,.4);border-radius:6px;padding:0 6px;margin:0 2px;cursor:pointer;font-size:12px}
+.trace{margin-top:9px;border-top:1px dashed var(--line);padding-top:8px}
+.trace summary{cursor:pointer;color:var(--muted);font-size:12px;outline:none}
+.trace .step{color:#9aa3b8;font-size:12px;margin:4px 0;font-family:ui-monospace,Menlo,monospace}
+.trace .step b{color:#b9a9ff}
+.trace .step .ms{color:#6b7280;float:right}
+.chatinput{display:flex;gap:8px;margin-top:4px}
+.chatinput input{flex:1;background:#0d1020;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;outline:none}
+.chatinput input:focus{border-color:rgba(124,92,255,.55)}
+.forbidden{color:#ffb3b3}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>运维 <span>值班台</span></h1>
+    <div class="sub">告警合并 · 备份时效 · 资产台账 · 交接班</div>
+  </div>
+  <div class="row">
+    <span class="badge" id="source">数据源：…</span>
+    <span class="badge" id="stamp">加载中…</span>
+    <button class="ghost" id="refresh">刷新</button>
+    <button id="xhxBtn">小浣熊交接 PPT</button>
+    <button id="pptBtn">⬇ 生成 PPT</button>
+  </div>
+</header>
+<main>
+  <div class="stats">
+    <div class="stat"><b id="sAssets">0</b><span>资产</span></div>
+    <div class="stat"><b id="sAlerts">0</b><span>原始告警</span></div>
+    <div class="stat"><b id="sMerged">0</b><span>合并后告警</span></div>
+    <div class="stat"><b id="sBackup">0</b><span>备份异常</span></div>
+    <div class="stat"><b id="sExpire">0</b><span>30 天内到期</span></div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="findings">发现</div>
+    <div class="tab" data-tab="alerts">告警</div>
+    <div class="tab" data-tab="backups">备份</div>
+    <div class="tab" data-tab="assets">资产台账</div>
+    <div class="tab" data-tab="metrics">主机监控</div>
+    <div class="tab" data-tab="handover">交接班</div>
+    <div class="tab" data-tab="tools">本地工具</div>
+    <div class="tab" data-tab="chat">小浣熊</div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card" id="panel-findings">
+        <h2>值班发现</h2>
+        <div id="findings"></div>
+      </div>
+      <div class="card" id="panel-alerts" style="display:none">
+        <h2>告警（已合并）</h2>
+        <table><thead><tr><th>级别</th><th>主机/服务</th><th>标题</th><th>次数</th><th>最近</th></tr></thead><tbody id="alertsBody"></tbody></table>
+      </div>
+      <div class="card" id="panel-backups" style="display:none">
+        <h2>备份时效</h2>
+        <table><thead><tr><th>备份</th><th>主机</th><th>计划</th><th>最近成功</th></tr></thead><tbody id="backupsBody"></tbody></table>
+      </div>
+      <div class="card" id="panel-assets" style="display:none">
+        <h2>资产台账</h2>
+        <input type="text" id="assetSearch" placeholder="搜索名称 / IP / 负责人 / 厂商 / 主机">
+        <table style="margin-top:10px"><thead><tr><th>名称</th><th>类型</th><th>IP/主机</th><th>负责人</th><th>环境</th></tr></thead><tbody id="assetsBody"></tbody></table>
+      </div>
+      <div class="card" id="panel-metrics" style="display:none">
+        <h2>主机监控（实时）</h2>
+        <div class="muted">通过 WMI/WinRM 采集局域网 Windows 主机的 CPU、内存、磁盘指标，写入数据库实时展示。采集命令：<code>python collect_metrics.py</code>。</div>
+        <div id="metricsCards" style="margin-top:12px"></div>
+      </div>
+      <div class="card" id="panel-handover" style="display:none">
+        <h2>交接班</h2>
+        <pre id="handover"></pre>
+      </div>
+      <div class="card" id="panel-tools" style="display:none">
+        <h2>本地工具</h2>
+        <div class="muted">一键打开常用运维工具（网络设备、网络诊断、老电脑优化等）。点击卡片上的「启动」按钮，在本机拉起对应程序；工具路径在 <code>config/network_tools.json</code> 维护。</div>
+        <div class="toolgrid" id="toolsGrid">加载中…</div>
+      </div>
+      <div class="card" id="panel-chat" style="display:none">
+        <h2>小浣熊 · 值班助手</h2>
+        <div class="chips" id="chatChips">
+          <span class="chip" data-q="本班必须处理什么？">本班必须处理什么</span>
+          <span class="chip" data-q="哪些备份超时了？">哪些备份超时</span>
+          <span class="chip" data-q="主机负载怎么样？">主机负载怎么样</span>
+          <span class="chip" data-q="磁盘快满了吗？">磁盘快满了吗</span>
+          <span class="chip" data-q="证书快到期了吗？">证书快到期了吗</span>
+          <span class="chip" data-q="生成交接班">生成交接班</span>
+          <span class="chip" data-q="为什么 F1 是阻断？">为什么 F1 是阻断</span>
+          <span class="chip" data-q="srv-单位 上有什么？">srv-单位 上有什么</span>
+        </div>
+        <div class="chatlog" id="chatLog"></div>
+        <div class="chatinput">
+          <input type="text" id="chatInput" placeholder="用自然语言问值班问题，如「本班必须处理什么」">
+          <button id="chatSend">发送</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>值班提示</h2>
+        <div class="muted" id="hint">加载中…</div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>小浣熊 · PPT 任务包</h2>
+        <div class="muted">把下面这段贴到办公小浣熊，生成 8 页交接班汇报大纲。或直接点上方「⬇ 生成 PPT」下载 .pptx。</div>
+        <pre id="xhxPrompt" style="margin-top:10px"></pre>
+        <div id="pptMsg" class="muted" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+let state = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sevLabel = {blocker:'阻断', warning:'警告', info:'提示'};
+const srcLabel = {alert:'告警', backup:'备份', asset:'资产'};
+
+async function load() {
+  $('stamp').textContent = '加载中…';
+  let r;
+  if (window.__OPS_STATE__) { state = window.__OPS_STATE__; delete window.__OPS_STATE__; }
+  else { r = await fetch('api/state'); state = await r.json(); }
+  $('stamp').textContent = state.generated_at.slice(0, 19).replace('T', ' ');
+  $('source').textContent = '数据源：' + (state.source === 'empty' ? '空数据（未采集）'
+      : state.source.startsWith('db:') ? '实时库 ' + state.source.replace('db:', '')
+      : state.source.replace('csv:', 'CSV '));
+  const col = state.collector || {};
+  const colAt = (col.metrics_at || '').slice(11, 19);
+  $('source').textContent += colAt ? ` · 最近采集 ${colAt}` : '';
+  $('sAssets').textContent = state.assets.total;
+  $('sAlerts').textContent = state.alerts.raw;
+  $('sMerged').textContent = state.alerts.merged;
+  $('sBackup').textContent = state.backups.blocker + state.backups.warning;
+  $('sExpire').textContent = state.assets.expiring;
+  $('hint').textContent = `阻断 ${state.counts.blocker} · 警告 ${state.counts.warning} · 提示 ${state.counts.info}；备份正常 ${state.backups.ok}/${state.backups.total}。`;
+  renderFindings();
+  renderAlerts();
+  renderMetrics();
+  renderBackups();
+  renderAssets(state.assets_list);
+  $('handover').textContent = state.handover;
+  $('xhxPrompt').textContent = state.xhx_prompt;
+}
+
+function renderFindings() {
+  const box = $('findings');
+  if (!state.findings.length) { box.innerHTML = '<div class="muted">没有发现。</div>'; return; }
+  box.innerHTML = state.findings.map(f => {
+    const evidence = (f.evidence || []).slice(0, 3).map(e => `[${esc(e.asset)}] ${esc(e.field)}=${esc(e.value)}`).join('；');
+    return `<div class="finding ${f.severity}" data-id="${f.id}">
+      <div class="top"><span class="badge ${f.severity}">${sevLabel[f.severity] || f.severity}</span><span class="badge">${srcLabel[f.source] || f.source}</span><span class="muted">${f.id}</span></div>
+      <b>${esc(f.title)}</b>
+      <div class="detail">${esc(f.detail)}</div>
+      <div class="suggestion">建议：${esc(f.suggestion)}${f.owner ? ' · 负责人：' + esc(f.owner) : ''}</div>
+      <div class="evidence">${esc(evidence)}</div>
+      <div class="row" style="margin-top:7px"><button class="ghost" onclick="ack('${f.id}')">确认</button></div>
+    </div>`;
+  }).join('');
+}
+
+function renderAlerts() {
+  $('alertsBody').innerHTML = state.alerts_list.map(a => `<tr>
+    <td><span class="badge ${a.severity === 'critical' ? 'blocker' : a.severity === 'warning' ? 'warning' : 'info'}">${esc(a.severity)}</span></td>
+    <td>${esc(a.host)}<br><span class="muted">${esc(a.service)}</span></td>
+    <td>${esc(a.title)}<br><span class="muted">${esc(a.message).slice(0, 80)}</span></td>
+    <td>${a.count || 1}</td>
+    <td>${esc((a.last_seen || a.time || '').slice(0, 19).replace('T', ' '))}</td>
+  </tr>`).join('');
+}
+
+function renderBackups() {
+  const rows = (state.assets_list || []).filter(a => a.type === 'backup');
+  $('backupsBody').innerHTML = rows.map(a => `<tr>
+    <td>${esc(a.name)}</td><td>${esc(a.host)}</td><td>${esc(a.schedule)}</td>
+    <td>${esc(a.last_success || '无记录')}</td>
+  </tr>`).join('');
+}
+
+function renderAssets(rows) {
+  $('assetsBody').innerHTML = rows.map(a => `<tr>
+    <td>${esc(a.name)}<br><span class="muted">${esc(a.id)}</span></td>
+    <td><span class="tag">${esc(a.type)}</span></td>
+    <td>${esc(a.ip || a.host || '')}${a.port ? ':' + esc(a.port) : ''}</td>
+    <td>${esc(a.owner || '—')}</td><td>${esc(a.env || '')}</td>
+  </tr>`).join('');
+}
+
+function renderMetrics() {
+  const box = $('metricsCards');
+  const list = state.metrics_list || [];
+  if (!list.length) {
+    box.innerHTML = '<div class="muted">暂无主机指标。运行 <code>python collect_metrics.py</code> 采集本机，或配置 targets.json 批量采集局域网机器。</div>';
+    return;
+  }
+  box.innerHTML = list.map(m => {
+    const disks = (m.disks || []).map(d => {
+      const pct = d.used_pct, cls = pct > 90 ? 'blocker' : pct > 85 ? 'warning' : 'info';
+      return `<div class="disk-row"><span>${esc(d.device)}</span><span class="badge ${cls}">${pct}%</span><span class="muted">剩余 ${d.free_gb}GB</span></div>`;
+    }).join('');
+    const cpuCls = m.cpu_pct > 90 ? 'blocker' : m.cpu_pct > 80 ? 'warning' : 'info';
+    const memCls = m.mem_used_pct > 90 ? 'blocker' : m.mem_used_pct > 85 ? 'warning' : 'info';
+    return `<div class="hostcard">
+      <h3>${esc(m.host)} <span class="muted">${esc(m.ip || '')}</span></h3>
+      <div class="hm-grid">
+        <div class="hm-cell"><label>CPU</label><span class="badge ${cpuCls}">${m.cpu_pct}%</span></div>
+        <div class="hm-cell"><label>内存</label><span class="badge ${memCls}">${m.mem_used_pct}%</span><div class="muted">${m.mem_free_gb} / ${m.mem_total_gb} GB 空闲</div></div>
+        <div class="hm-cell"><label>运行时长</label><b>${m.uptime_hours} h</b></div>
+      </div>
+      <div class="hm-disks">${disks}</div>
+      <div class="muted">采集时间：${esc((m.collected_at || '').slice(0, 19).replace('T', ' '))}</div>
+    </div>`;
+  }).join('');
+}
+
+async function ack(id) {
+  try { await fetch('api/ack', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id, action:'ack'})}); } catch (e) { /* 云端只读演示，确认仅本地生效 */ }
+  const el = document.querySelector(`[data-id="${id}"]`);
+  if (el) { el.style.opacity = .45; el.querySelector('button').textContent = '已确认'; }
+}
+
+document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  ['findings','alerts','backups','assets','metrics','handover','tools','chat'].forEach(name => {
+    $('panel-' + name).style.display = name === tab.dataset.tab ? '' : 'none';
+  });
+  if (tab.dataset.tab === 'chat') { $('chatInput').focus(); }
+  if (tab.dataset.tab === 'tools') { loadTools(); }
+});
+
+// ---- 网络工具 ----
+let toolsLoaded = false;
+
+async function loadTools(force) {
+  if (toolsLoaded && !force) return;
+  try {
+    const r = await fetch('api/tools');
+    const data = await r.json();
+    renderTools(data.tools || []);
+    toolsLoaded = true;
+  } catch (e) {
+    $('toolsGrid').innerHTML = '<div class="muted">工具列表加载失败：' + escAns(e.message) + '</div>';
+  }
+}
+
+function renderTools(tools) {
+  if (!tools.length) {
+    $('toolsGrid').innerHTML = '<div class="muted">未配置任何工具，请在 config/network_tools.json 添加。</div>';
+    return;
+  }
+  $('toolsGrid').innerHTML = tools.map(t => `
+    <div class="toolcard" data-tool="${esc(t.id)}">
+      <h3>${esc(t.name)}</h3>
+      <div class="tdesc">${esc(t.desc || '')}</div>
+      <div class="trow">
+        <div class="tpath">${esc(t.target)}</div>
+        <button class="launch" data-launch="${esc(t.id)}" ${t.exists ? '' : 'disabled'}>启动</button>
+      </div>
+      <div class="tstate">${t.exists ? '<span class="tok">● 目标程序就绪</span>' : '<span class="terr">● 目标程序未找到，请检查路径</span>'}</div>
+      <div class="tstate launchmsg" data-msg="${esc(t.id)}"></div>
+    </div>`).join('');
+
+  $('toolsGrid').querySelectorAll('[data-launch]').forEach(btn => btn.onclick = async () => {
+    const id = btn.dataset.launch;
+    const msgEl = document.querySelector(`[data-msg="${id}"]`);
+    btn.disabled = true;
+    msgEl.innerHTML = '<span class="muted">正在启动…</span>';
+    try {
+      const r = await fetch('api/launch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id})});
+      const data = await r.json();
+      msgEl.innerHTML = data.ok ? `<span class="tok">✓ ${esc(data.message)}</span>` : `<span class="terr">✗ ${esc(data.message)}</span>`;
+    } catch (e) {
+      msgEl.innerHTML = '<span class="terr">✗ 启动请求失败：' + esc(e.message) + '</span>';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+$('refresh').onclick = load;
+// 自动刷新：每 30 秒拉一次 /api/state，全部面板（发现/告警/备份/资产/主机监控/交接班）同步更新。
+// 正在输入资产搜索时跳过渲染以免打断输入；页面隐藏时暂停省资源。
+setInterval(() => {
+  if (document.hidden) return;
+  const search = $('assetSearch');
+  if (search && document.activeElement === search && search.value.trim()) return;
+  load().catch(() => {});
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load().catch(() => {}); });
+$('xhxBtn').onclick = () => { $('xhxPrompt').scrollIntoView({behavior:'smooth', block:'center'}); };
+$('pptBtn').onclick = async () => {
+  const btn = $('pptBtn');
+  const msg = $('pptMsg');
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = '生成中…';
+  msg.textContent = '正在汇总真实数据并调用小浣熊生成汇报，约需十几秒…';
+  try {
+    const r = await fetch('api/ppt');
+    if (!r.ok) {
+      let detail = '';
+      try { detail = (await r.json()).message || ''; } catch (e) {}
+      throw new Error(detail || ('HTTP ' + r.status));
+    }
+    const blob = await r.blob();
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename="?([^"]+)"?/);
+    const fname = m ? m[1] : 'ops-handover.pptx';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    msg.innerHTML = '<span class="tok">✓ 已生成 ' + fname + '（' + Math.round(blob.size/1024) + ' KB），数据来自实时库。</span>';
+  } catch (e) {
+    msg.innerHTML = '<span class="terr">✗ 生成失败：' + esc(e.message) + '</span>';
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+};
+$('assetSearch').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  renderAssets((state.assets_list || []).filter(a => [a.name,a.id,a.ip,a.host,a.owner,a.vendor,a.type].some(v => String(v||'').toLowerCase().includes(q))));
+});
+
+// ---- 小浣熊对话 ----
+let sessionId = Math.random().toString(36).slice(2, 14);
+
+// 轻量 Markdown 渲染：标题 / 加粗 / 表格 / 列表 / 内联代码（纯前端，无外部依赖）
+function mdInline(t) {
+  return t
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+}
+function mdToHtml(src) {
+  const lines = String(src).split('\n');
+  let html = '', i = 0;
+  const isSep = l => /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(l) && l.includes('-');
+  while (i < lines.length) {
+    let l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    // 表格：当前行含 | 且下一行是分隔行
+    if (l.includes('|') && i + 1 < lines.length && isSep(lines[i + 1])) {
+      const parseRow = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      let head = parseRow(l); i += 2;
+      let body = '';
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim()) {
+        const cells = parseRow(lines[i]);
+        body += '<tr>' + cells.map(c => '<td>' + mdInline(c) + '</td>').join('') + '</tr>';
+        i++;
+      }
+      html += '<table class="md"><thead><tr>' +
+              head.map(c => '<th>' + mdInline(c) + '</th>').join('') +
+              '</tr></thead><tbody>' + body + '</tbody></table>';
+      continue;
+    }
+    let m;
+    if ((m = l.match(/^\s*(#{1,4})\s+(.*)$/))) {
+      const lv = Math.min(m[1].length + 2, 5);
+      html += '<h' + lv + '>' + mdInline(m[2]) + '</h' + lv + '>';
+    } else if ((m = l.match(/^\s*[-*•]\s+(.*)$/))) {
+      let items = '';
+      while (i < lines.length && (m = lines[i].match(/^\s*[-*•]\s+(.*)$/))) {
+        items += '<li>' + mdInline(m[1]) + '</li>'; i++;
+      }
+      html += '<ul>' + items + '</ul>'; continue;
+    } else if ((m = l.match(/^\s*\d+[.)]\s+(.*)$/))) {
+      let items = '';
+      while (i < lines.length && (m = lines[i].match(/^\s*\d+[.)]\s+(.*)$/))) {
+        items += '<li>' + mdInline(m[1]) + '</li>'; i++;
+      }
+      html += '<ol>' + items + '</ol>'; continue;
+    } else {
+      html += '<p>' + mdInline(l) + '</p>';
+    }
+    i++;
+  }
+  return html;
+}
+
+function escAns(s) {
+  // 转义 → Markdown 渲染 → finding id 高亮（F 系列与 H-主机-指标 系列）
+  let out = mdToHtml(esc(s));
+  out = out.replace(/\b(F\d+)\b/g, '<span class="fid" data-fid="$1" title="点击查看详情">$1</span>');
+  out = out.replace(/(H-[\w.:]+-(?:CPU|MEM|[A-Z]:))/g, '<span class="fid" data-fid="$1" title="点击查看详情">$1</span>');
+  return out;
+}
+
+function addMsg(kind, content, trace) {
+  const log = $('chatLog');
+  const div = document.createElement('div');
+  div.className = 'msg ' + kind;
+  if (kind === 'user') {
+    div.textContent = content;
+  } else {
+    let html = '<div class="ans' + (trace && trace.forbidden ? ' forbidden' : '') + '">' + escAns(content) + '</div>';
+    if (trace && trace.tool_trace && trace.tool_trace.length) {
+      html += '<details class="trace"><summary>调用了 ' + trace.tool_trace.length + ' 个工具（点开看轨迹）</summary>';
+      trace.tool_trace.forEach(t => {
+        html += '<div class="step"><b>' + esc(t.tool) + '</b> ' + esc(t.summary || '') +
+                '<span class="ms">' + (t.duration_ms || 0) + 'ms</span></div>';
+      });
+      html += '</details>';
+    }
+    div.innerHTML = html;
+  }
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+
+// 点 finding id 卡片：跳回发现 tab 并高亮对应条目
+$('chatLog').addEventListener('click', (e) => {
+  const fid = e.target.getAttribute && e.target.getAttribute('data-fid');
+  if (!fid) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  const findingsTab = document.querySelector('.tab[data-tab="findings"]');
+  if (findingsTab) findingsTab.classList.add('active');
+  ['findings','alerts','backups','assets','handover','chat'].forEach(name => {
+    $('panel-' + name).style.display = name === 'findings' ? '' : 'none';
+  });
+  const el = document.querySelector('.finding[data-id="' + fid + '"]');
+  if (el) {
+    el.style.outline = '2px solid var(--accent)';
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(() => { el.style.outline = ''; }, 2000);
+  }
+});
+
+async function sendChat(text) {
+  const msg = (text || '').trim();
+  if (!msg) return;
+  addMsg('user', msg);
+  $('chatInput').value = '';
+  const btn = $('chatSend');
+  btn.disabled = true; btn.textContent = '思考中…';
+  try {
+    const r = await fetch('api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: msg, session_id: sessionId})
+    });
+    if (!r.ok) { addMsg('bot', '云端内嵌页为只读快照；完整 Agent 对话请用「值班 Agent」页签（同一引擎）。'); return; }
+    const data = await r.json();
+    if (data.error) {
+      addMsg('bot', '出错：' + data.error);
+    } else {
+      addMsg('bot', data.answer, {tool_trace: data.tool_trace, forbidden: data.forbidden});
+    }
+  } catch (err) {
+    addMsg('bot', '请求失败：' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '发送';
+    $('chatInput').focus();
+  }
+}
+
+$('chatSend').onclick = () => sendChat($('chatInput').value);
+$('chatInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat($('chatInput').value); }
+});
+$('chatChips').addEventListener('click', (e) => {
+  const q = e.target.getAttribute && e.target.getAttribute('data-q');
+  if (q) sendChat(q);
+});
+
+load();
+</script>
+</body>
+</html>

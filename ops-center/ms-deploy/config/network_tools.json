@@ -1,0 +1,39 @@
+{
+  "tools": [
+    {
+      "id": "network_toolbox",
+      "name": "网络工具箱",
+      "desc": "网络重置 / 诊断 / 代理修复 / 工具箱 v4.6",
+      "target": "C:\\Users\\michael\\AppData\\Local\\NetworkToolbox\\NetworkToolbox.exe",
+      "kind": "exe"
+    },
+    {
+      "id": "netdev_webui",
+      "name": "网络设备管理工具",
+      "desc": "华为网络设备管理 — 一键启动 WebUI 控制台",
+      "target": "D:\\workspace\\无线网调试\\启动WebUI.bat",
+      "kind": "bat"
+    },
+    {
+      "id": "netdev_cli",
+      "name": "网络设备管理工具（命令行）",
+      "desc": "华为网络设备管理 — 命令行模式",
+      "target": "D:\\workspace\\无线网调试\\网络管理工具.bat",
+      "kind": "bat"
+    },
+    {
+      "id": "pc_optimizer_gui",
+      "name": "老电脑优化工具",
+      "desc": "7代CPU老电脑优化 — 图形界面",
+      "target": "D:\\workspace\\PC-Optimizer-7thGen\\PC-Optimizer.exe",
+      "kind": "exe"
+    },
+    {
+      "id": "pc_optimizer_cli",
+      "name": "老电脑优化工具（命令行）",
+      "desc": "7代CPU老电脑优化 — 命令行 / 一键优化",
+      "target": "D:\\workspace\\PC-Optimizer-7thGen\\Start.bat",
+      "kind": "bat"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/inbox/
+data/agent_audit.jsonl
+data/ops_audit.jsonl
+.env

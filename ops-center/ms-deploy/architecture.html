@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "微软雅黑", sans-serif; background: #f5f7fa; }
+  .canvas { width: 1680px; padding: 56px 64px 48px; background: linear-gradient(160deg,#0f1b2d 0%, #16263d 100%); }
+  .title { color: #fff; font-size: 40px; font-weight: 700; text-align: center; letter-spacing: 2px; }
+  .subtitle { color: #8fb4d9; font-size: 19px; text-align: center; margin-top: 12px; }
+  .flow { display: flex; align-items: stretch; justify-content: space-between; margin-top: 48px; }
+  .layer { width: 348px; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.28); display:flex; flex-direction:column; }
+  .layer .head { padding: 18px 22px; color:#fff; font-size:22px; font-weight:700; }
+  .layer .body { padding: 20px 22px 24px; flex:1; }
+  .layer .body li { list-style:none; font-size:16.5px; color:#2c3e50; line-height:1.5; margin-bottom:12px; padding-left:20px; position:relative; }
+  .layer .body li::before { content:""; position:absolute; left:2px; top:9px; width:8px; height:8px; border-radius:50%; background:#3b82f6; }
+  .tag { display:inline-block; font-size:13px; color:#64748b; background:#f1f5f9; border-radius:6px; padding:3px 9px; margin-top:6px; }
+  .l1 .head { background:#0ea5e9; } .l2 .head { background:#6366f1; }
+  .l3 .head { background:#f59e0b; } .l4 .head { background:#10b981; }
+  .arrow { display:flex; align-items:center; justify-content:center; width:52px; color:#8fb4d9; font-size:34px; font-weight:700; }
+  .foot { margin-top:42px; color:#9db8d4; font-size:15.5px; text-align:center; line-height:1.9; }
+  .foot b { color:#4ade80; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="title">运维值班台 · 全能工作台（Ops Center）</div>
+  <div class="subtitle">采集 → 存储 → 分析 → 对话　全链路跑在真实数据上</div>
+
+  <div class="flow">
+    <div class="layer l1">
+      <div class="head">① 真实采集</div>
+      <div class="body">
+        <li>Windows 主机指标<br>CPU / 内存 / 磁盘 / 运行时长</li>
+        <li>服务器、自启动服务、<br>真实证书到期、备份证据</li>
+        <li>本机 WMI + 远程 WinRM</li>
+        <span class="tag">每分钟指标 · 每日台账</span>
+      </div>
+    </div>
+    <div class="arrow">➜</div>
+    <div class="layer l2">
+      <div class="head">② 实时存储</div>
+      <div class="body">
+        <li>PostgreSQL 实时库<br>ops_center</li>
+        <li>metrics / assets /<br>alerts / backups 四张表</li>
+        <li>只读账号 ops_ro 接入<br>值班台零写权限</li>
+        <span class="tag">写入即生效</span>
+      </div>
+    </div>
+    <div class="arrow">➜</div>
+    <div class="layer l3">
+      <div class="head">③ 规则分析</div>
+      <div class="body">
+        <li>阈值判定：<br>CPU&gt;90 / 内存&gt;90 / 磁盘&gt;90</li>
+        <li>证书到期、备份时效、<br>自启动服务停止</li>
+        <li>风险按 blocker / warning / info 分级</li>
+        <span class="tag">发现即排优先级</span>
+      </div>
+    </div>
+    <div class="arrow">➜</div>
+    <div class="layer l4">
+      <div class="head">④ 展示与对话</div>
+      <div class="body">
+        <li>值班台 7 大页签<br>发现 / 告警 / 备份 / 台账<br>监控 / 交接班 / 工具</li>
+        <li>小浣熊 Agent<br>10 个只读工具 + 意图路由</li>
+        <li>自然语言问答，<br>每个结论带可追溯依据编号</li>
+        <span class="tag">一键交接班</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    全部数据来自 <b>真实采集</b>，无合成演示数据 · 时效计算基于 <b>真实时钟</b><br>
+    值班台全程 <b>只读</b>：不登录、不执行命令，越权请求一律拒绝
+  </div>
+</div>
+</body>
+</html>
