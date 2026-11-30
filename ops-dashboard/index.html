@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>运维值班台｜把散落的风险，变成有据可查的下一步</title>
+<meta name="description" content="运维值班台：自动采集主机、服务、证书、备份状态，风险按严重度分级，AI 助手回答附证据编号，一键生成交接班汇报。只读安全，本地优先，可选 AI 增强。">
+<style>
+:root{
+  --navy:#112e43; --navy-2:#0d2434; --teal:#087d76; --teal-2:#58b9a9;
+  --ink:#172a38; --muted:#607482; --line:#dce5e9; --bg:#f3f6f8; --surface:#fff;
+  --amber:#815900; --amber-bg:#fff2d7;
+  --radius:14px; --radius-s:8px;
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s5:48px; --s6:72px;
+  --maxw:1080px;
+  --font:system-ui,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--surface);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--s2)}
+h1,h2,h3{line-height:1.2}
+.top{background:var(--navy);color:#fff}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none}
+.brand .mark{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--teal-2),var(--teal));display:grid;place-items:center;color:#fff;font-size:12px;font-weight:900}
+.top nav{display:flex;gap:var(--s3);align-items:center}
+.top nav a{color:#c8d7e0;text-decoration:none;font-size:14px}
+.top nav a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:var(--radius-s);padding:12px 22px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;transition:background .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--teal-2);outline-offset:2px}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{background:#06635d}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.btn-ghost:hover{background:rgba(255,255,255,.18)}
+.hero{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;padding:var(--s5) 0 var(--s6)}
+.eyebrow{color:var(--teal-2);letter-spacing:.16em;font-size:13px;font-weight:700;text-transform:uppercase}
+.hero h1{font-size:clamp(30px,5vw,48px);margin:var(--s1) 0 var(--s2);max-width:16em}
+.hero .lede{color:#c8d7e0;font-size:clamp(16px,2vw,19px);max-width:38em;margin:0 0 var(--s3)}
+.hero .actions{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.hero .meta{color:#9fb3c1;font-size:13px;margin-top:var(--s3)}
+section{padding:var(--s6) 0}
+section.alt{background:var(--bg)}
+.sec-head{max-width:46em;margin-bottom:var(--s4)}
+.sec-head h2{font-size:clamp(24px,3.4vw,34px);margin:0 0 var(--s2)}
+.sec-head p{color:var(--muted);font-size:17px;margin:0}
+.pain{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
+.pain figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3)}
+.pain blockquote{margin:0 0 var(--s1);font-size:16px;font-weight:600;color:var(--ink)}
+.pain figcaption{color:var(--muted);font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
+.step{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3)}
+.step .num{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;margin-bottom:var(--s2)}
+.step h3{font-size:18px;margin:0 0 var(--s1)}
+.step p{color:var(--muted);margin:0;font-size:15px}
+.caps{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s2)}
+.cap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3)}
+.cap h3{font-size:18px;margin:var(--s1) 0}
+.cap p{color:var(--muted);margin:0;font-size:15px}
+.tag{display:inline-block;background:#e3f2f0;color:#0a6b64;border-radius:6px;padding:2px 10px;font-size:12.5px;font-weight:700;margin:0 6px 6px 0}
+.tag.warn{background:var(--amber-bg);color:var(--amber)}
+.tag.ai{background:#ece8fb;color:#5b3fa8}
+.shot{margin:0 0 var(--s5);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s2)}
+.shot:last-child{margin-bottom:0}
+.shot img{width:100%;height:auto;border-radius:var(--radius-s);display:block;border:1px solid var(--line)}
+.shot figcaption{color:var(--muted);font-size:14.5px;margin-top:var(--s2)}
+.shot figcaption b{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s3)}
+.grid2 .shot{margin:0}
+.faq details{border-bottom:1px solid var(--line);padding:var(--s2) 0}
+.faq summary{font-weight:600;cursor:pointer}
+.faq details p{color:var(--muted);margin:var(--s1) 0 0}
+.cta{background:var(--navy);color:#fff;padding:var(--s5) 0}
+.cta h2{font-size:clamp(24px,3.4vw,34px);margin:0 0 var(--s2)}
+.cta p{color:#c8d7e0;max-width:40em;margin:0 0 var(--s3)}
+.cta .link{color:#9fb3c1;font-size:13px;margin-top:var(--s3)}
+footer{border-top:1px solid var(--line);padding:var(--s4) 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:space-between}
+@media (max-width:760px){
+  .pain,.steps,.caps,.grid2{grid-template-columns:1fr}
+  .top nav{gap:var(--s2)}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="mark">浣熊</span>运维值班台</a>
+    <nav>
+      <a href="#how">工作方式</a>
+      <a href="#shots">功能一览</a>
+      <a href="#faq">边界与说明</a>
+    </nav>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow">运维值班台 · Ops Center</div>
+    <h1>把散落的风险，变成有据可查的下一步</h1>
+    <p class="lede">主机指标、停止的服务、快到期的证书、失效的备份，散落在各处，交接班靠口口相传。运维值班台把它们收进一块屏：自动采集 → 风险按严重度分级 → AI 助手回答附证据编号 → 一键生成交接班汇报。全程只读，不动你的生产配置。</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="#shots">看真实界面 →</a>
+      <a class="btn btn-ghost" href="#how">了解工作方式</a>
+    </div>
+    <p class="meta">只读采集 · 本地优先 · 风险分级 · 回答可溯源 · 演示数据为脱敏示例</p>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>值班交接，最容易被拖住</h2>
+      <p>不是没人盯，而是信息太散、判断太靠经验。三个常见卡点：</p>
+    </div>
+    <div class="pain">
+      <figure><blockquote>“状态散在各处”</blockquote><figcaption>主机指标在一处、服务状态在一处、证书和备份又在别处，漏看一项就多一轮救火。</figcaption></figure>
+      <figure><blockquote>“哪条先处理靠感觉”</blockquote><figcaption>告警不分轻重一起涌来，真正致命的那条被淹没在噪声里，处置顺序全靠个人经验。</figcaption></figure>
+      <figure><blockquote>“交接说不清楚”</blockquote><figcaption>下班前口头交代几句，接班人不知道哪些已核实、哪些还悬着，依据也无从查起。</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>四步走完最短闭环</h2>
+      <p>先把“采集—入库—分级—问答”跑通，每一步都留下可核实的依据。</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>自动采集</h3><p>采集代理读取主机 CPU/内存/磁盘、服务状态、证书有效期与备份记录，全程只读，不改任何配置。</p></div>
+      <div class="step"><div class="num">2</div><h3>入库留痕</h3><p>采集结果统一写入本地库，界面标注数据源与时间戳，每个数字都能追溯到采集时刻。</p></div>
+      <div class="step"><div class="num">3</div><h3>风险分级</h3><p>过期证书、备份失效、服务停止按严重度排序呈现，先看最致命的一条，不再凭感觉排队。</p></div>
+      <div class="step"><div class="num">4</div><h3>问答与交接</h3><p>用自然语言问“证书快到期了吗”，AI 回答附证据编号；一键生成交接班汇报，把未决事项交给下一班。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="caps">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>能力边界，写在明处</h2>
+      <p>该自动的自动，该人核实的绝不代答。</p>
+    </div>
+    <div class="caps">
+      <div class="cap"><span class="tag">主机</span><span class="tag">服务</span><span class="tag">证书</span><span class="tag">备份</span><h3>四类状态一屏收齐</h3><p>资产台账、主机监控、告警清单、备份校验各成一页，统计卡先看全局，再下钻到单条记录。</p></div>
+      <div class="cap"><span class="tag warn">严重度分级</span><h3>风险按轻重排序</h3><p>critical / warning / notice 三级排序呈现：过期证书和失效备份置顶，噪声告警不抢视线。</p></div>
+      <div class="cap"><span class="tag ai">AI 助手</span><h3>回答附证据编号</h3><p>每条结论标注 F1、F2 这样的依据编号，指向具体的采集记录；不是黑箱断言，查得到出处。</p></div>
+      <div class="cap"><span class="tag">只读</span><span class="tag">本地优先</span><h3>只读安全，默认本地</h3><p>采集与展示全程只读，不重启服务、不改配置；数据默认留在本机，AI 增强可选接入你自己的模型接口。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="shots">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>真实界面，真实数据</h2>
+      <p>以下截图来自运行中的值班台（数据已脱敏为演示示例），右上角可见数据源与采集时间戳。</p>
+    </div>
+    <figure class="shot">
+      <img src="img/hero.png" alt="值班台首屏：资产、告警、备份异常、证书到期统计卡与按严重度排序的风险清单" loading="lazy">
+      <figcaption><b>首屏总览</b>——统计卡先看全局（资产、告警、备份异常、证书到期），下方风险清单按严重度排序，过期证书与失效备份置顶。</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/arch.png" alt="数据流架构图：采集层、存储层、分析层、展示与对话层" loading="lazy">
+      <figcaption><b>数据流架构</b>——采集 → 存储 → 分析 → 展示与对话，四层各司其职，每个环节可单独核查。</figcaption>
+    </figure>
+    <div class="grid2">
+      <figure class="shot">
+        <img src="img/hosts.png" alt="主机监控页：三台主机的 CPU、内存、磁盘与运行时长指标" loading="lazy">
+        <figcaption><b>主机监控</b>——逐台展示 CPU / 内存 / 磁盘 / 运行时长，超阈值即进入风险清单。</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/ai-chat.png" alt="小浣熊对话页：证书到期问答，回答附证据编号并以表格列出证书清单" loading="lazy">
+        <figcaption><b>AI 问答可溯源</b>——问“证书快到期了吗”，回答以表格列出证书清单，结论附 F1 / F2 证据编号。</figcaption>
+      </figure>
+    </div>
+    <figure class="shot" style="margin-top:var(--s3)">
+      <img src="img/handover.png" alt="交接班页：自动生成的多页交接班汇报" loading="lazy">
+      <figcaption><b>一键交接班</b>——自动汇总本班状态与未决事项，生成交接班汇报，接班人打开即知全貌。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="faq" class="faq">
+  <div class="wrap">
+    <div class="sec-head"><h2>边界与说明</h2><p>诚实标注当前能力，避免误当成全自动运维系统。</p></div>
+    <details open><summary>它会自动处置故障吗？</summary><p>不会。采集与展示全程只读：不重启服务、不改配置、不执行修复动作。它把状态收齐、把风险排好序、把处置建议连同依据交给人，动手的始终是你。</p></details>
+    <details><summary>AI 的回答可信吗？</summary><p>每条结论附证据编号（如 F1、F2），指向具体的采集记录与数据源，可以逐条回查。AI 增强为可选能力：默认本地规则运行，启用后接入你自己指定的模型接口，失败自动回退。</p></details>
+    <details><summary>我的运维数据会被上传吗？</summary><p>数据默认留在本机数据库中，界面不外发。只有你主动启用 AI 增强并填入自己的模型接口时，问答所需的最小上下文才会发送到该接口；关闭开关即回到纯本地。</p></details>
+    <details><summary>页面上的数据是真实的吗？</summary><p>截图来自实际运行的值班台，主机名与地址已做脱敏处理，作为演示示例展示，不代表任何真实生产环境。</p></details>
+    <details><summary>下一步计划？</summary><p>接入更多采集源与阈值自定义，补齐告警确认与处置跟踪闭环，让“有据可查”延伸到“有人跟进”。</p></details>
+  </div>
+</section>
+
+<div class="cta">
+  <div class="wrap">
+    <h2>把下一次交接，交给一块看得见的屏</h2>
+    <p>开源仓库内含完整代码、部署说明与宣发素材包。拉下来在本机跑起来，用自己的数据看一眼值班台的样子。</p>
+    <a class="btn btn-primary" href="https://github.com/cpufreestyle/ops-center" target="_blank" rel="noopener">查看开源仓库 →</a>
+    <p class="link">仓库：github.com/cpufreestyle/ops-center · 落地页：cpufreestyle.github.io/ops-center/ops-dashboard/</p>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>运维值班台 · 只读采集 · 回答可溯源 · 可选 AI 增强</span>
+    <span>不自动改配置、不自动修复；处置动作由运维人员核实后执行</span>
+  </div>
+</footer>
+</body>
+</html>
