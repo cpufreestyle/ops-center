@@ -27,19 +27,30 @@ def ip_to_id(ip: str) -> str:
 
 
 def guess_type(model: str) -> str:
-    """根据设备型号关键词猜 type。"""
+    """根据设备型号关键词猜 type（数据驱动，规则表见 TYPE_RULES）。"""
     m = model.lower()
-    if "服务器" in model:
-        return "server"
-    if "打印机" in model or "print" in m or "kyocera" in m or "taskalfa" in m:
-        return "printer"
-    if "台式机" in model or "think" in m or "电脑" in model:
-        return "workstation"
-    if "交换机" in model or "switch" in m:
-        return "switch"
-    if "路由" in model or "router" in m:
-        return "router"
+    for keywords, typ in TYPE_RULES:
+        for kw in keywords:
+            if kw in m or kw in model:
+                return typ
     return "other"
+
+
+# 类型关键词 -> type（按出现顺序匹配，先特例后通用）
+# 说明：国产台式机品牌线（浪潮英政/联想开天/东海/宝德）原表型号名不含"台式机"字样，
+#       需按品牌线归类；一体机/复合机是打印设备。
+TYPE_RULES = [
+    # 打印设备（先于通用，避免被其他规则吞掉）
+    (("打印机", "print", "kyocera", "taskalfa", "复合机", "一体机", "柯尼卡", "夏普"), "printer"),
+    # 服务器
+    (("服务器",), "server"),
+    # 台式机 / 工作站（含国产台式机品牌线）
+    (("台式机", "think", "电脑", "笔记本", "laptop",
+      "英政", "开天", "联想国产", "东海", "宝德", "pt620", "ce3000"), "workstation"),
+    # 网络设备
+    (("交换机", "switch"), "switch"),
+    (("路由", "router"), "router"),
+]
 
 
 # 厂商关键词 -> 标准厂商名（按出现顺序匹配，先特例后通用）
