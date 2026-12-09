@@ -75,7 +75,33 @@ CREATE INDEX IF NOT EXISTS idx_backups_host   ON backups(host);
 CREATE INDEX IF NOT EXISTS idx_assets_env     ON assets(env);
 
 -- ============================================================
--- 只授予 ops_ro 只读权限（三张表 SELECT）
+-- 表 4：ip_inventory IP 地址台账明细（12 字段，对齐 IP 地址表 202209 sheet）
+-- 与 assets 的关系：assets 是「值班视图」（核心字段喂规则引擎），
+-- ip_inventory 是「审计明细」（保留 IP 表原始列，供盘点/追溯）。
+-- 两表以 ip 关联；本表由 xls_to_inventory.py 从 .xls 全量生成。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS ip_inventory (
+  ip             varchar(64)  PRIMARY KEY,
+  form_factor    varchar(64),   -- 设备形态：台式机/笔记本/服务器…（原表无表头列）
+  purchase_date  varchar(32),   -- 购入日期（原表整列为空，留字段备用）
+  model          varchar(256),  -- 设备型号
+  asset_tag      varchar(128),  -- 固定资产编号
+  info_tag       varchar(128),  -- 信息委编号
+  room           varchar(128),  -- 所在房间
+  user_name      varchar(64),   -- 人员（user 是保留字，故用 user_name）
+  mac            varchar(64),   -- MAC 地址
+  disk_sn        varchar(128),  -- 硬盘编号
+  host_sn        varchar(128),  -- 主机编号
+  os_license     varchar(64),   -- 系统授权：正版win7/非正版…（原表无表头列）
+  department     varchar(128),  -- 部门/用途：法规科/办公室/服务器…（原表无表头列）
+  notes          varchar(256)   -- 备注：原高纯电脑/空置在机房…（原表无表头列）
+);
+
+CREATE INDEX IF NOT EXISTS idx_ipinv_user   ON ip_inventory(user_name);
+CREATE INDEX IF NOT EXISTS idx_ipinv_room   ON ip_inventory(room);
+
+-- ============================================================
+-- 只授予 ops_ro 只读权限（四张表 SELECT）
 -- ============================================================
 GRANT USAGE ON SCHEMA public TO ops_ro;
-GRANT SELECT ON assets, alerts, backups TO ops_ro;
+GRANT SELECT ON assets, alerts, backups, ip_inventory TO ops_ro;
