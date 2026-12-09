@@ -1,0 +1,151 @@
+"""把 IP 地址表（202209 sheet）里填了设备型号的行转成 assets.csv。
+
+用法：
+  python xls_to_assets.py                          # 追加到 ops-center/data/inbox/assets.csv
+  python xls_to_assets.py --out 某路径              # 输出到指定路径
+  python xls_to_assets.py --preview                # 只预览，不写文件
+"""
+from __future__ import annotations
+import csv, sys
+from pathlib import Path
+import xlrd
+
+XLS_PATH = Path(__file__).parent / "20221010 IP地址（已更新）.xls"
+DEFAULT_OUT = Path(__file__).parent / "ops-center" / "data" / "inbox" / "assets.csv"
+
+# IP 表列索引（202209 sheet）
+COL_IP = 0        # IP号
+COL_MODEL = 3     # 设备型号
+COL_ROOM = 6      # 所在房间
+COL_USER = 7      # 人员
+COL_HOST = 10     # 主机编号
+
+
+def ip_to_id(ip: str) -> str:
+    """把 IP 转成 asset id：10.241.17.157 -> ip-10-241-17-157"""
+    return "ip-" + ip.replace(".", "-")
+
+
+def guess_type(model: str) -> str:
+    """根据设备型号关键词猜 type。"""
+    m = model.lower()
+    if "服务器" in model:
+        return "server"
+    if "打印机" in model or "print" in m or "kyocera" in m or "taskalfa" in m:
+        return "printer"
+    if "台式机" in model or "think" in m or "电脑" in model:
+        return "workstation"
+    if "交换机" in model or "switch" in m:
+        return "switch"
+    if "路由" in model or "router" in m:
+        return "router"
+    return "other"
+
+
+# 厂商关键词 -> 标准厂商名（按出现顺序匹配，先特例后通用）
+VENDOR_RULES = [
+    (("联想", "think center", "lenovo"), "联想"),
+    (("浪潮", "inspur"), "浪潮"),
+    (("东海",), "东海"),
+    (("宝德", "powerleader"), "宝德"),
+    (("利盟", "lexmark"), "利盟"),
+    (("京瓷", "kyocera", "taskalfa"), "京瓷"),
+    (("柯尼卡", "konica"), "柯尼卡"),
+    (("夏普", "sharp"), "夏普"),
+    (("华为", "huawei"), "华为"),
+    (("戴尔", "dell"), "戴尔"),
+    (("惠普", "hp", "hewlett"), "惠普"),
+]
+
+
+def guess_vendor(model: str) -> str:
+    """从设备型号关键词推断厂商；推断不出返回空串。"""
+    m = model.lower()
+    for keywords, vendor in VENDOR_RULES:
+        for kw in keywords:
+            if kw in m:
+                return vendor
+    return ""
+
+
+def clean_room(room: str) -> str:
+    """清洗房间名：Excel 把纯数字房间存成 101.0，去掉尾部 .0。"""
+    if room.endswith(".0"):
+        head = room[:-2]
+        if head.isdigit():
+            return head
+    return room
+
+
+def extract_rows(xls_path: Path) -> list[dict]:
+    """从 xls 提取有设备型号的行。"""
+    wb = xlrd.open_workbook(str(xls_path))
+    ws = wb.sheet_by_name("202209")
+
+    rows = []
+    for r in range(1, ws.nrows):
+        ip = str(ws.cell_value(r, COL_IP)).strip()
+        model = str(ws.cell_value(r, COL_MODEL)).strip()
+        if not model:  # 只取填了设备型号的行
+            continue
+        if not ip or not ip.startswith("10."):
+            continue
+
+        room = clean_room(str(ws.cell_value(r, COL_ROOM)).strip())
+        user = str(ws.cell_value(r, COL_USER)).strip()
+        host = str(ws.cell_value(r, COL_HOST)).strip()
+
+        rows.append({
+            "id": ip_to_id(ip),
+            "name": model,
+            "type": guess_type(model),
+            "ip": ip,
+            "host": host,
+            "port": "",
+            "owner": user,
+            "vendor": guess_vendor(model),  # 从设备型号推断厂商
+            "env": room,
+            "criticality": "",
+            "expires": "",
+            "last_change": "",
+        })
+    return rows
+
+
+def main() -> int:
+    preview = "--preview" in sys.argv
+    out_path = DEFAULT_OUT
+    if "--out" in sys.argv:
+        idx = sys.argv.index("--out")
+        out_path = Path(sys.argv[idx + 1])
+
+    rows = extract_rows(XLS_PATH)
+    print(f"从 {XLS_PATH.name} 提取到 {len(rows)} 条设备记录：")
+    for r in rows:
+        print(f"  {r['ip']:<16} {r['name']:<32} type={r['type']:<12} owner={r['owner']} env={r['env']}")
+
+    if preview:
+        print("\n[预览模式，不写文件]")
+        return 0
+
+    if not rows:
+        print("无数据可写入。")
+        return 1
+
+    # 追加到现有 assets.csv
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    file_exists = out_path.exists()
+
+    with out_path.open("a" if file_exists else "w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["id","name","type","ip","host","port","owner","vendor","env","criticality","expires","last_change"])
+        if not file_exists:
+            w.writeheader()
+        for r in rows:
+            w.writerow(r)
+
+    print(f"\n已追加 {len(rows)} 行到 {out_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
