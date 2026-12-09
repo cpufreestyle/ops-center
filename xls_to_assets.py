@@ -11,6 +11,7 @@ from pathlib import Path
 import xlrd
 
 XLS_PATH = Path(__file__).parent / "20221010 IP地址（已更新）.xls"
+OVERRIDES_PATH = Path(__file__).parent / "overrides.json"
 DEFAULT_OUT = Path(__file__).parent / "ops-center" / "data" / "inbox" / "assets.csv"
 
 # IP 表列索引（202209 sheet）
@@ -88,7 +89,17 @@ def clean_room(room: str) -> str:
     return room
 
 
-def extract_rows(xls_path: Path) -> list[dict]:
+def load_overrides(path: Path) -> dict:
+    """加载 overrides.json（人工兜底覆盖），返回 {ip: {字段: 值}}；文件缺失返回空。"""
+    if not path.exists():
+        return {}
+    import json
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data.get("overrides", {})
+
+
+def extract_rows(xls_path: Path, overrides: dict | None = None) -> list[dict]:
+    overrides = overrides or {}
     """从 xls 提取有设备型号的行。"""
     wb = xlrd.open_workbook(str(xls_path))
     ws = wb.sheet_by_name("202209")
@@ -120,6 +131,11 @@ def extract_rows(xls_path: Path) -> list[dict]:
             "expires": "",
             "last_change": "",
         })
+        # 人工兜底覆盖：overrides.json 里该 IP 指定的字段优先于自动推断
+        for key, val in overrides.get(ip, {}).items():
+            if key == "comment" or not isinstance(val, str):
+                continue
+            rows[-1][key] = val
     return rows
 
 
@@ -130,8 +146,8 @@ def main() -> int:
         idx = sys.argv.index("--out")
         out_path = Path(sys.argv[idx + 1])
 
-    rows = extract_rows(XLS_PATH)
-    print(f"从 {XLS_PATH.name} 提取到 {len(rows)} 条设备记录：")
+    rows = extract_rows(XLS_PATH, load_overrides(OVERRIDES_PATH))
+    print(f"从 {XLS_PATH.name} 提取到 {len(rows)} 条设备记录（含 overrides 覆盖）：")
     for r in rows:
         print(f"  {r['ip']:<16} {r['name']:<32} type={r['type']:<12} owner={r['owner']} env={r['env']}")
 

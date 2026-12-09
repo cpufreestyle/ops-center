@@ -1,0 +1,13 @@
+{
+  "_说明": "IP 地址表自动推断的兜底覆盖。xls_to_assets.py 生成 assets 时，若 IP 命中此表，则用这里的 type/vendor/room/owner 等覆盖自动推断值。只写需要覆盖的字段，未写的字段仍用自动推断。ip 用完整地址作 key。",
+  "_用法": "自动推断不到的泛称设备（执法服务器/财务服务器/巡察/门禁等）在此补真实厂商与类型；改完重跑 xls_to_assets.py + make_seed.py 即可同步到库。",
+  "overrides": {
+    "10.241.17.5":   { "type": "server", "vendor": "", "comment": "执法服务器，源表未写厂商" },
+    "10.241.17.132": { "type": "workstation", "comment": "205实习，实习用机" },
+    "10.241.17.133": { "type": "workstation", "comment": "巡察1，巡察组用机" },
+    "10.241.17.134": { "type": "workstation", "comment": "巡察2，巡察组用机" },
+    "10.241.17.140": { "type": "other", "comment": "门禁，门禁控制设备，非主机" },
+    "10.241.17.158": { "type": "server", "comment": "财务的服务器" },
+    "10.241.17.160": { "type": "server", "comment": "财务的服务器" }
+  }
+}
