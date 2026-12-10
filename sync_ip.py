@@ -30,8 +30,10 @@ XLS_SHEET = "202209"
 # sync_ip 字段名 -> .xls 列号（依据表头+数据行反推确认）
 XLS_COL = {
     "form_factor": 1,   # 设备形态
-    "asset_tag": 4,     # 固定资产编号
+    "purchase_date": 2, # 购入日期
     "model": 3,         # 设备型号
+    "asset_tag": 4,     # 固定资产编号
+    "info_tag": 5,      # 信息委编号
     "room": 6,          # 所在房间
     "user_name": 7,     # 人员
     "mac": 8,           # MAC地址
@@ -125,7 +127,8 @@ def upsert(cur, ip: str, fields: dict) -> None:
     i_field_map = {"model": "model", "form_factor": "form_factor", "room": "room",
                    "user_name": "user_name", "mac": "mac", "disk_sn": "disk_sn",
                    "host_sn": "host_sn", "asset_tag": "asset_tag", "department": "department",
-                   "notes": "notes", "os_license": "os_license"}
+                   "notes": "notes", "os_license": "os_license",
+                   "purchase_date": "purchase_date", "info_tag": "info_tag"}
     i_provided = {dst: fields[src] for src, dst in i_field_map.items() if fields.get(src)}
     _upsert(cur, "ip_inventory", "ip", i_base, i_provided)
 
