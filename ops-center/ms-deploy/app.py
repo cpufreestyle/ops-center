@@ -99,15 +99,17 @@ def _handover_md() -> str:
     return oc.build_state()["handover"]
 
 
-INVENTORY_HEADERS = ["IP", "设备形态", "设备型号", "固定资产编号", "所在房间",
-                     "人员", "MAC地址", "硬盘编号", "主机编号", "系统授权", "部门", "备注"]
+INVENTORY_HEADERS = ["IP", "设备形态", "购入日期", "设备型号", "固定资产编号", "信息委编号",
+                     "所在房间", "人员", "MAC地址", "硬盘编号", "主机编号", "系统授权",
+                     "部门", "备注"]
 
 
 def _inventory_rows() -> list[list[str]]:
     """ip_inventory 审计明细视图：保留 IP 表原始列，供盘点/追溯。"""
     inv = oc.load_inventory()
-    return [[str(r.get("ip", "")), str(r.get("form_factor", "")), str(r.get("model", "")),
-             str(r.get("asset_tag", "")), str(r.get("room", "")), str(r.get("user_name", "")),
+    return [[str(r.get("ip", "")), str(r.get("form_factor", "")), str(r.get("purchase_date", "")),
+             str(r.get("model", "")), str(r.get("asset_tag", "")), str(r.get("info_tag", "")),
+             str(r.get("room", "")), str(r.get("user_name", "")),
              str(r.get("mac", "")), str(r.get("disk_sn", "")), str(r.get("host_sn", "")),
              str(r.get("os_license", "")), str(r.get("department", "")), str(r.get("notes", ""))]
             for r in inv]
