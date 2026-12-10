@@ -99,6 +99,20 @@ def _handover_md() -> str:
     return oc.build_state()["handover"]
 
 
+INVENTORY_HEADERS = ["IP", "设备形态", "设备型号", "固定资产编号", "所在房间",
+                     "人员", "MAC地址", "硬盘编号", "主机编号", "系统授权", "部门", "备注"]
+
+
+def _inventory_rows() -> list[list[str]]:
+    """ip_inventory 审计明细视图：保留 IP 表原始列，供盘点/追溯。"""
+    inv = oc.load_inventory()
+    return [[str(r.get("ip", "")), str(r.get("form_factor", "")), str(r.get("model", "")),
+             str(r.get("asset_tag", "")), str(r.get("room", "")), str(r.get("user_name", "")),
+             str(r.get("mac", "")), str(r.get("disk_sn", "")), str(r.get("host_sn", "")),
+             str(r.get("os_license", "")), str(r.get("department", "")), str(r.get("notes", ""))]
+            for r in inv]
+
+
 FIND_HEADERS = ["ID", "级别", "来源", "标题", "详情", "建议", "负责人"]
 ALERT_HEADERS = ["ID", "时间", "主机", "服务", "级别", "标题", "合并数"]
 BACKUP_HEADERS = ["备份", "计划", "最近成功", "时效", "环境", "负责人"]
@@ -129,7 +143,7 @@ QUICK = ["本班必须处理什么？", "哪些备份超时了？", "证书快�
 
 def _refresh():
     return (_overview_md(), _findings_rows(), _alerts_rows(), _backups_rows(),
-            _assets_rows(), _handover_md())
+            _assets_rows(), _inventory_rows(), _handover_md())
 
 
 with gr.Blocks() as demo:
@@ -166,6 +180,9 @@ with gr.Blocks() as demo:
         with gr.Tab("🖥 资产"):
             assets = gr.Dataframe(headers=ASSET_HEADERS, value=_assets_rows(),
                                   label="资产台账（统一排查到期/负责人/对应备份）")
+        with gr.Tab("📋 审计明细"):
+            inventory = gr.Dataframe(headers=INVENTORY_HEADERS, value=_inventory_rows(),
+                                     label="IP 地址审计明细（保留原始 12 列，供盘点/追溯）")
         with gr.Tab("📝 交接班"):
             handover = gr.Markdown(_handover_md())
         with gr.Tab("🤖 值班 Agent"):
@@ -183,7 +200,7 @@ with gr.Blocks() as demo:
 
     send.click(chat, [msg, bot], [bot, msg])
     msg.submit(chat, [msg, bot], [bot, msg])
-    refresh.click(_refresh, None, [overview, findings, alerts, backups, assets, handover])
+    refresh.click(_refresh, None, [overview, findings, alerts, backups, assets, inventory, handover])
 
 
 if __name__ == "__main__":

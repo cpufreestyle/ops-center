@@ -1,4 +1,4 @@
-"""单条 IP 增量同步工具 —— 直接 upsert 进 ops_center 库，无需全量重灌。
+"""单条 IP 增量同步工具 —— 直接 upsert 进 ops_center 库，并回写 .xls 源表。
 
 与批量脚本分工：
   xls_to_assets.py / xls_to_inventory.py -> 从 .xls 全量生成 seed（首次初始化/批量底稿）
@@ -12,6 +12,7 @@
 
 upsert 语义：库里有该 IP 则更新给出的字段（未给的字段保持原值），没有则插入。
 写入用 OPS_DB_WRITE_DSN（可写账号），只读账号无权写。
+落库成功后，会把同批字段回写进 .xls 源表（202209 sheet，行号=IP末位），消除 xls 与库的漂移。
 """
 from __future__ import annotations
 import argparse, os, sys
@@ -22,6 +23,65 @@ MS_DEPLOY = Path(__file__).parent / "ops-center" / "ms-deploy"
 sys.path.insert(0, str(MS_DEPLOY))
 
 ASSET_ID_PREFIX = "ip-"
+
+# 回写目标 .xls（与批量底稿同源，行号 = IP 末位，行 0 为表头）
+XLS_PATH = Path(__file__).parent / "20221010 IP地址（已更新）.xls"
+XLS_SHEET = "202209"
+# sync_ip 字段名 -> .xls 列号（依据表头+数据行反推确认）
+XLS_COL = {
+    "form_factor": 1,   # 设备形态
+    "asset_tag": 4,     # 固定资产编号
+    "model": 3,         # 设备型号
+    "room": 6,          # 所在房间
+    "user_name": 7,     # 人员
+    "mac": 8,           # MAC地址
+    "disk_sn": 9,       # 硬盘编号
+    "host_sn": 10,      # 主机编号
+    "os_license": 11,   # 系统授权
+    "department": 12,   # 部门/用途
+    "notes": 13,        # 备注
+}
+
+
+def ip_to_row(ip: str) -> int:
+    """行号 = IP 末位（行 0 是表头，行 1 = .1 … 行 253 = .253）。"""
+    return int(ip.rsplit(".", 1)[-1])
+
+
+def writeback_xls(ip: str, fields: dict) -> int:
+    """把同步的字段回写进 .xls 源表，消除 xls 与库的漂移。
+
+    只写非空字段（不覆盖已有值）；用 xlutils.copy 保留原格式。
+    返回写入的单元格数；目标行不存在则返回 0。
+    """
+    import xlrd
+    from xlutils.copy import copy as xl_copy
+
+    if not XLS_PATH.exists():
+        print(f"  跳过回写：未找到 {XLS_PATH.name}")
+        return 0
+
+    rb = xlrd.open_workbook(str(XLS_PATH), formatting_info=True)
+    row = ip_to_row(ip)
+    try:
+        rs = rb.sheet_by_name(XLS_SHEET)
+    except xlrd.biffh.XLRDError:
+        print(f"  跳过回写：无 {XLS_SHEET} sheet")
+        return 0
+    if row >= rs.nrows:
+        print(f"  跳过回写：行 {row} 超出范围（共 {rs.nrows} 行）")
+        return 0
+
+    wb = xl_copy(rb)
+    ws = wb.get_sheet(rb.sheet_names().index(XLS_SHEET))
+    n = 0
+    for field, col in XLS_COL.items():
+        val = fields.get(field)
+        if val:  # 仅回写非空字段
+            ws.write(row, col, str(val))
+            n += 1
+    wb.save(str(XLS_PATH))
+    return n
 
 
 def load_env() -> None:
@@ -156,6 +216,10 @@ def main() -> int:
             upsert(cur, target, fields)
             conn.commit()
             print(f"已同步 {target}（upsert {len(fields)} 个字段）")
+            # DB 已落库，再回写 .xls 源表，保持两处一致
+            n_xls = writeback_xls(target, fields)
+            if n_xls:
+                print(f"已回写 .xls {n_xls} 个单元格（{XLS_SHEET} 第 {ip_to_row(target)} 行）")
             show(cur, target)
         return 0
     finally:

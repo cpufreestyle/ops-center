@@ -414,6 +414,38 @@ def ingest_metric(payload: dict) -> tuple[bool, str]:
             pass
 
 
+def load_inventory() -> list[dict]:
+    """读取 ip_inventory 明细（审计视图）。优先 DB，库不可达时回退 CSV。
+
+    与 load_data() 分离：ip_inventory 是审计明细，不参与规则引擎，故单独加载。
+    """
+    if _db_enabled():
+        conn, _driver = _db_connect()
+        if conn is not None:
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT * FROM ip_inventory ORDER BY ip")
+                    cols = [d.name for d in cur.description]
+                    rows = []
+                    for raw in cur.fetchall():
+                        row = {c: ("" if v is None else v) for c, v in zip(cols, raw)}
+                        for key, value in list(row.items()):
+                            if hasattr(value, "isoformat"):
+                                row[key] = value.isoformat()
+                            row[key] = str(row[key]).strip() if not isinstance(row[key], int) else row[key]
+                        rows.append(row)
+                return rows
+            except Exception:  # noqa: BLE001 - 库不可用时回退 CSV
+                pass
+            finally:
+                try:
+                    conn.close()
+                except Exception:  # noqa: BLE001
+                    pass
+    inv_path = DATA_DIR / "inventory.csv"
+    return _read_csv(inv_path) if inv_path.exists() else []
+
+
 def load_data() -> tuple[list[dict], list[dict]]:
     db_result = _load_from_db()
     if db_result is not None:
