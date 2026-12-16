@@ -82,7 +82,20 @@ def writeback_xls(ip: str, fields: dict) -> int:
         if val:  # 仅回写非空字段
             ws.write(row, col, str(val))
             n += 1
-    wb.save(str(XLS_PATH))
+    if n == 0:
+        return 0
+    # 原子保存：先写临时文件，成功后再替换，避免写一半崩溃损坏源表
+    import shutil, tempfile
+    tmp_fd, tmp_path = tempfile.mkstemp(suffix=".xls", dir=str(XLS_PATH.parent))
+    os.close(tmp_fd)
+    try:
+        wb.save(tmp_path)
+        shutil.copy2(str(XLS_PATH), str(XLS_PATH) + ".bak")  # 留一份备份
+        os.replace(tmp_path, str(XLS_PATH))                  # 原子替换
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
     return n
 
 
