@@ -13,6 +13,9 @@ data/inbox/*.csv
 data/ops_audit.jsonl
 data/private/
 docs/xhx/screenshot_*.png
+# IP 台账源表与补录模板（含真实人名/MAC/主机号，绝不提交）
+/*.xls
+/backfill_template.csv
 
 # 生成物
 zonguan/runs/
@@ -34,3 +37,27 @@ zonguan/*.db
 # 运维值班台：会话/缓存产物
 **/__pycache__/
 **/.pytest_cache/
+
+# 本地 QA 临时产物（不入库）
+# Playwright 页面快照 yml（仓库无正式 yml 配置）
+/*.yml
+# 本地 QA 截图（正式截图在 docs/ 与 screenshots/）
+/qa*.png
+/qa2*.png
+/ops-assets-*.png
+/主机监控-本机实时.png
+# 本地 QA 脚本与临时页
+/qa_*.py
+/wb_qa_*.html
+/verify_landing*.py
+/qts_*.html
+/qts_*.json
+/lightpanda_quickstart.py
+# 临时 SQL 草稿
+/_*.sql
+# 大型安装包与本地产物
+/pg_installer.exe
+/nul
+/wallpaper_check.jpg
+/.box-agent-scratch/
+/$BOX_AGENT_SCRATCH_DIR/
