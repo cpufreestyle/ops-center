@@ -32,6 +32,19 @@ python3 ops_center.py serve --host 0.0.0.0
 
 把监控/备份/资产系统导出的 CSV 放进 `data/inbox/`，刷新页面或重新运行 `report` 即可。
 
+## 两版分工（重要）
+
+仓库里有**两套同名脚本**，用途不同，改代码前先确认改的是哪一套：
+
+| 文件 | 角色 | 数据 | 用途 |
+| --- | --- | --- | --- |
+| 顶层 `ops_center.py` / `agent_loop.py` / `agent_tools.py` | **演示 / 测试基线** | 内置合成 demo（16 台） | 本地 `serve` 演示、`tests/` 单元测试 |
+| `ops-center/ms-deploy/` 下同名文件 | **生产入口** | PostgreSQL 真实数据（95 台） | 真实值班台、Gradio 前端、IP 台账同步 |
+
+- **改业务逻辑 → 改 `ms-deploy/` 版**（两版保持函数签名一致，便于测试复用）。
+- **跑单元测试 → 测顶层版**（`python3 -m unittest tests.test_ops_center`）。
+- 顶层三件套的文件头已标注角色，避免改错。
+
 ## Kindle
 
 Kindle 和 Mac 连同一个 Wi-Fi，浏览器打开 `http://<Mac-IP>:8890/kindle`。

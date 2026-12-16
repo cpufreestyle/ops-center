@@ -1,5 +1,8 @@
 """运维值班台 · Agent 工具层（薄包装）。
 
+【角色】本文件是「演示/测试基线版」，配合顶层 ops_center.py 的合成 demo 数据使用。
+【生产入口】真实数据版的同名文件在 ops-center/ms-deploy/agent_tools.py（对接 PostgreSQL）。
+
 把 ops_center.py 里已经写好的纯函数，注册成 Agent 可调用的 JSON Schema 工具。
 本层只做三件事：声明工具名/描述/参数 schema、调用现有函数、裁剪结果避免塞爆上下文。
 不重写任何规则逻辑，所有数字都来自 ops_center 的返回值。
