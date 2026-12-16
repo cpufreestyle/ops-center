@@ -115,6 +115,33 @@ def _inventory_rows() -> list[list[str]]:
             for r in inv]
 
 
+def _inventory_fillrate_md() -> str:
+    """统计 ip_inventory 各字段填充率，让补录进展一眼可见。"""
+    inv = oc.load_inventory()
+    total = len(inv)
+    if not total:
+        return "_（暂无 IP 明细数据）_"
+    # 字段 -> 中文名（与 INVENTORY_HEADERS 对齐）
+    fields = [
+        ("form_factor", "设备形态"), ("purchase_date", "购入日期"),
+        ("model", "设备型号"), ("asset_tag", "固定资产编号"),
+        ("info_tag", "信息委编号"), ("room", "所在房间"),
+        ("user_name", "人员"), ("mac", "MAC地址"),
+        ("disk_sn", "硬盘编号"), ("host_sn", "主机编号"),
+        ("os_license", "系统授权"), ("department", "部门"),
+        ("notes", "备注"),
+    ]
+    parts = []
+    for key, label in fields:
+        filled = sum(1 for r in inv if str(r.get(key, "") or "").strip())
+        pct = round(filled * 100 / total)
+        # 100% 绿、50-99% 黄、<50% 红
+        mark = "🟢" if pct == 100 else ("🟡" if pct >= 50 else "🔴")
+        parts.append(f"{mark} {label} {filled}/{total}（{pct}%）")
+    head = f"**字段填充率（共 {total} 条 IP 明细）** ｜ 空字段可用 `python backfill.py --template` 生成补录模板\n\n"
+    return head + " ｜ ".join(parts)
+
+
 FIND_HEADERS = ["ID", "级别", "来源", "标题", "详情", "建议", "负责人"]
 ALERT_HEADERS = ["ID", "时间", "主机", "服务", "级别", "标题", "合并数"]
 BACKUP_HEADERS = ["备份", "计划", "最近成功", "时效", "环境", "负责人"]
@@ -145,7 +172,7 @@ QUICK = ["本班必须处理什么？", "哪些备份超时了？", "证书快�
 
 def _refresh():
     return (_overview_md(), _findings_rows(), _alerts_rows(), _backups_rows(),
-            _assets_rows(), _inventory_rows(), _handover_md())
+            _assets_rows(), _inventory_rows(), _handover_md(), _inventory_fillrate_md())
 
 
 with gr.Blocks() as demo:
@@ -183,8 +210,9 @@ with gr.Blocks() as demo:
             assets = gr.Dataframe(headers=ASSET_HEADERS, value=_assets_rows(),
                                   label="资产台账（统一排查到期/负责人/对应备份）")
         with gr.Tab("📋 审计明细"):
+            fillrate = gr.Markdown(_inventory_fillrate_md())
             inventory = gr.Dataframe(headers=INVENTORY_HEADERS, value=_inventory_rows(),
-                                     label="IP 地址审计明细（保留原始 12 列，供盘点/追溯）")
+                                     label="IP 地址审计明细（保留原始 14 列，供盘点/追溯）")
         with gr.Tab("📝 交接班"):
             handover = gr.Markdown(_handover_md())
         with gr.Tab("🤖 值班 Agent"):
@@ -202,7 +230,7 @@ with gr.Blocks() as demo:
 
     send.click(chat, [msg, bot], [bot, msg])
     msg.submit(chat, [msg, bot], [bot, msg])
-    refresh.click(_refresh, None, [overview, findings, alerts, backups, assets, inventory, handover])
+    refresh.click(_refresh, None, [overview, findings, alerts, backups, assets, inventory, handover, fillrate])
 
 
 if __name__ == "__main__":
